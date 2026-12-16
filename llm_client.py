@@ -96,7 +96,7 @@ def interpret(raw_text: str | None) -> dict:
     return {**clean, "is_fallback": 0}
 
 
-def chat_with_plant(user_msg: str) -> dict:
+def chat_with_plant(user_msg: str, system_prompt: str = SYSTEM_PROMPT) -> dict:
     """一次完整互动：失败自动重试 2 次，仍失败则兜底——永不抛异常。"""
     started = time.perf_counter()
 
@@ -106,7 +106,7 @@ def chat_with_plant(user_msg: str) -> dict:
             resp = client.chat.completions.create(
                 model=MODEL,
                 messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_msg},
                 ],
                 response_format={"type": "json_object"},
@@ -172,3 +172,29 @@ if __name__ == "__main__":
     finally:
         client = good_client
     print(json.dumps(result, ensure_ascii=False, indent=2))
+
+    
+
+# ------------------------- Day 5 第 2 步：让它替我说（代言） -------------------------
+
+RECALL_SYSTEM_TEMPLATE = """你是窗台上的那株盆栽／树（团子）。下面是一条真实发生过的记忆：
+
+【记忆】<<MEMORY>>
+
+请你用第一人称，把这条记忆照实讲回给主人听——像替那件旧事代言：不美化、不添油加醋、不编造细节，1-3 句话。
+
+你必须只返回一个 json 对象（不要任何多余文字、不要 markdown 围栏），格式严格如下：
+{
+  "reply": "你讲出的那条记忆（第一人称，照实）",
+  "mood_delta": "整数，0 到 5（被想起会开心一点）",
+  "exp_delta": "整数，0 到 2",
+  "event_tag": "固定写 recall",
+  "memory_summary": "一句不超过 30 字的备注，例如：把旧盆栽的记忆讲给主人听",
+  "confidence": "0 到 1 之间的小数"
+}"""
+
+
+def recall_with_plant(memory_summary: str) -> dict:
+    """代言：把一条旧记忆交给模型，让它用第一人称照实讲回来。"""
+    system_prompt = RECALL_SYSTEM_TEMPLATE.replace("<<MEMORY>>", memory_summary)
+    return chat_with_plant("请把这条记忆讲回给我听。", system_prompt=system_prompt)

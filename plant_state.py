@@ -98,7 +98,7 @@ def apply_result(user_msg: str, result: dict) -> dict:
         # ④ 记忆便签：有内容才记（importance 先统一给 3，Day 5 再按事件调）
         summary = (result.get("memory_summary") or "").strip()
         memory_added = False
-        if summary:
+        if summary and result["event_tag"] != "recall":
             conn.execute(
                 "INSERT INTO memories (pet_id, summary, importance, created_at) VALUES (?, ?, ?, ?)",
                 (pet["id"], summary, 3, ts),
@@ -184,3 +184,39 @@ def reset_demo() -> None:
     from init_db import init_db, seed_demo
     init_db()
     seed_demo()
+
+# ------------------------- Day 5 新增 -------------------------
+
+
+def draw_fragment() -> dict | None:
+    """随机抽一条记忆便签当“飘出的碎片”；没有任何记忆时返回 None。"""
+    import random
+
+    with _connect() as conn:
+        rows = conn.execute("SELECT * FROM memories").fetchall()
+    if not rows:
+        return None
+    return dict(random.choice(rows))
+
+# ------------------------- Day 5 第 2 步：代言 -------------------------
+
+
+def pick_memory_for_recall() -> dict | None:
+    """挑一条“最久没被想起”的记忆：从没被想起过的优先，其次是最久以前被想起的。"""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM memories "
+            "ORDER BY last_recalled_at IS NOT NULL, "
+            "COALESCE(last_recalled_at, created_at) ASC, id ASC "
+            "LIMIT 1"
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def mark_recalled(memory_id: int) -> None:
+    """给一条记忆盖上“被想起”的时间戳。"""
+    with _connect() as conn:
+        conn.execute(
+            "UPDATE memories SET last_recalled_at = ? WHERE id = ?",
+            (now(), memory_id),
+        )    

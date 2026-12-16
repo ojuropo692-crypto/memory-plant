@@ -3,12 +3,15 @@
 """
 import streamlit as st
 
-from llm_client import chat_with_plant
+from llm_client import chat_with_plant, recall_with_plant
 from plant_state import (
     apply_result,
+    draw_fragment,
     get_stats,
     list_memories,
     load_pet,
+    mark_recalled,
+    pick_memory_for_recall,
     recent_interactions,
     reset_demo,
     set_mood,
@@ -70,6 +73,9 @@ if st.button("说给团子听", type="primary"):
         with st.spinner("团子在听……（最长可能等 8 秒）"):
             result = chat_with_plant(user_msg.strip())
         change = apply_result(user_msg.strip(), result)
+        # Day 5：状态极好（>=90）或极差（<=20）→ 记忆碎片飘出
+        if change["advanced"] and (change["new_mood"] >= 90 or change["new_mood"] <= 20):
+            change["fragment"] = draw_fragment()
         st.session_state["last_result"] = result
         st.session_state["last_user_msg"] = user_msg.strip()
         st.session_state["last_change"] = change
@@ -101,12 +107,31 @@ if result:
         else:
             st.caption("这次是兜底：只记了流水账，宠物状态一动不动。")
 
-    if result["memory_summary"]:
+    if result["memory_summary"] and result["event_tag"] != "recall":
         st.caption(f"它的记忆便签：{result['memory_summary']}")
+    frag = change.get("fragment") if change else None
+    if frag:
+        mood_word = "极好" if change["new_mood"] >= 90 else "极差"
+        st.info(f"🍂 状态{mood_word} —— 盆栽晃了晃，一片记忆碎片飘了出来：\n\n**{frag['summary']}**")
 
-    if change and change.get("became_tree"):
-        st.balloons()
-        st.success("🌳 它长成了树。那段'终于听懂'的话，Day 5 再写。")
+# ---------- 让它替我说（代言） ----------
+st.subheader("让它替我说（代言）")
+st.caption("树会挑一条最久没被想起的记忆，用第一人称照实讲回给你听。")
+
+if st.button("让它替我说"):
+    mem = pick_memory_for_recall()
+    if mem is None:
+        st.warning("还没有任何记忆可以讲。")
+    else:
+        with st.spinner("它在翻找一段很久没被提起的事……"):
+            result = recall_with_plant(mem["summary"])
+        change = apply_result("（让它替我说）", result)
+        if not result["is_fallback"]:
+            mark_recalled(mem["id"])
+        st.session_state["last_result"] = result
+        st.session_state["last_user_msg"] = "（让它替我说）"
+        st.session_state["last_change"] = change
+        st.rerun()
 
 st.divider()
 
