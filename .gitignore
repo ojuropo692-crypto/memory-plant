@@ -1,0 +1,15 @@
+# 虚拟环境：几百 MB，且记着本机路径，可重建
+.venv/
+
+# pip 下载缓存：可重新下载
+.pip-cache/
+
+# API Key 存放处（以后才创建，先挡住）
+.env
+
+# 本地演示数据库：init_db.py 可重建
+data/*.db
+
+# Python 运行时产物
+__pycache__/
+*.pyc
