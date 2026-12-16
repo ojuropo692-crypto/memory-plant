@@ -1,4 +1,10 @@
 # 开发日志
+
+## Day 1-4（2026-12-16）
+- 今天跑通了：Streamlit 1.68.0（清华镜像解决 45kB/s 超时）；app.py 读 pets 投影状态卡；输入框→chat_with_plant→显示回复+变化卡；plant_state.py 写库（interactions 流水账恒记 / 兜底不动状态 / 成功则 clamp 心情 + exp + 年龄+1 + 阶段阈值）；最近 5 条互动、可编辑记忆、人工纠偏心情、统计、重置演示数据；验证"兜底进分母"（总 3 / 兜底 1 → 成功率 67%）
+- 卡在哪：pip 装 streamlit 在 files.pythonhosted.org 只有 45kB/s 读超时 → 换清华源；plant_state.py 忘保存 → ImportError: cannot import name 'apply_result'
+- 下一步最小动作：Day 5 记忆碎片（心情极好/极差时飘出）+ "让它替我说" recall + 20 岁 finale 终于听懂
+
 ## Day 1-3（2026-12-16）
 - 今天跑通了：validator.py 纯本地六字段校验（1✅4❌）；llm_client 接上「API→json.loads→validate→兜底」；重试 2 次 + 1s/2s 退避；logging 双写 logs\app.log；实测 401 不重试（0.39s）vs 断网重试（8.82s）
 - 卡在哪：无
