@@ -1,5 +1,10 @@
 # 开发日志
 
+## Day 2-6（2026-12-17）
+- 今天跑通了：queries.sql 8 条统计查询（口径写进注释：成功率 24/25=96% 分母含兜底；event_tag 分布 recall 10 / comfort 9 / play 5 / finale 1；按天心情趋势；日均=有互动的自然日；JOIN 最近互动+宠物状态；记忆按重要度排序）；run_queries.py 跑通；README.md 完整门面（定位/玩法/架构/快速开始/BadCase 摘录/限制）；requirements.txt 钉死三个版本（openai==3.70.0 / python-dotenv==1.2.4 / streamlit==1.68.0）
+- 卡在哪：requirements.txt 前两行漏了 `==`（写成 openai3.70.0 / python-dotenv1.2.4）→ pip 把整串当包名；改正后三条 already satisfied
+- 下一步最小动作：Day 7 部署 Streamlit Community Cloud（GitHub 建仓 push；Cloud 里 Secrets 配 DEEPSEEK_API_KEY；卡 1.5 小时切备选）
+
 ## Day 2-5（2026-12-17）
 - 今天跑通了：记忆碎片（心情 ≥90 或 ≤20 → 从 memories 随机飘一条，锚定数据库不靠模型现编）；代言 recall（“最久没被想起”排序挑记忆 → 注入 prompt → 第一人称照实讲 → mark_recalled 盖章，#1→#2→#3 顺序验证）；终局 finale（19→20 岁 became_tree → finale_with_plant → record_finale 记 event_tag=finale + importance=5）；实测终局因模板歧义（"固定写 0" 被照抄成字符串）被 validator 拦下、FALLBACK_FINALE 保住高潮 → BC-05
 - 卡在哪：终局 JSON 契约 mood_delta/exp_delta 成了 str '0' → 改模板示例为裸数字（示例即规范）
