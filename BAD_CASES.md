@@ -47,3 +47,19 @@
 - 修复：`validate(raw, allowed_tags=ALLOWED_TAGS)` 支持传 `None` 跳过 event_tag 白名单；`interpret` / `chat_with_plant` 透传 `allowed_tags`；`finale_with_plant` 传 `allowed_tags=None`，其余字段照旧严校
 - 验证：`finale_with_plant('团子')` → `is_fallback=0`、`event_tag='finale'`、reply 为模型真正写出的终局句；日志无 `contract invalid`
 - 下一步：原则沉淀——**只校验会被消费的字段；程序会覆盖的字段不当否决票**。prompt 白名单枚举只是降低概率，不是保证
+
+## BC-07 云端部署：Secrets 值漏了双引号 → api_key=None → OpenAIError
+- 现象：部署完成，页面红框 `openai.OpenAIError`（Streamlit 脱敏），traceback 指到 `llm_client.py` 的 `client = OpenAI(...)` —— 构造客户端时 api_key 为空
+- 发现方式：部署后首次打开；`Manage app` 日志
+- 根因：Cloud 的 Settings → Secrets 里 `DEEPSEEK_API_KEY = sk-xxx` 值没加双引号（TOML 语法要求值带引号），`st.secrets["DEEPSEEK_API_KEY"]` 取不到 → “桥”没搬成
+- 修复：Secrets 写成 `DEEPSEEK_API_KEY = "sk-xxx"`（英文双引号）；保存后重启 app
+- 验证：刷新后正常出页面；发一条消息 → 真实回复 + 四张变化卡
+- 教训：**配置错误要 fail fast**——兜底是给“外部世界不可靠”（超时/限流/乱输出），不是给“自己没带钥匙”。所以这里红屏是对的，不能悄悄走兜底
+
+## BC-08 云端部署：data/ 目录不在仓库 → sqlite3.OperationalError: unable to open database file
+- 现象：云端首次运行，`plant_state.py` line 44 `conn = sqlite3.connect(DB_PATH)` 抛 `unable to open database file`
+- 发现方式：部署后页面红框 + `Manage app` 日志
+- 根因：Day 1 的 `init_db.py` 用 `mkdir(parents=True)` 在本地建了 `data/`，一直存在；但 **git 不追踪空目录**、`data/*.db` 又被 .gitignore 挡着 → 仓库里既无目录也无文件 → 云端 clone 后没有 `data/`，sqlite 无法在不存在的目录里建文件
+- 修复：`_connect()` 里加 `DB_PATH.parent.mkdir(parents=True, exist_ok=True)`（谁使用资源谁负责创建；所有 db 操作都过它）
+- 验证：push 后 Cloud 自动重新部署 → 页面正常自举（团子 幼年 0/20、60/100、最近互动 1 条）
+- 教训：本地“隐式状态”（目录/密钥/库/日志）不在仓库里；**空房间测试**要挪走整个目录（或 git clone 到新文件夹跑），只删文件测不出这一层

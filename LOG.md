@@ -1,5 +1,10 @@
 # 开发日志
 
+## Day 2-7（2026-12-17）
+- 今天跑通了：GitHub Desktop 发布 public 仓库（12 文件/9 commits）；Streamlit Community Cloud 部署成功 → https://memory-plant-vyqm6rfid3gfbkdplov6ww.streamlit.app ；云端自举（空盘→建 data 目录+建表+seed）+ Secrets 桥（st.secrets→环境变量）；云端真实互动成功（「真好哇」→ +6/+2 comfort，库存 66/1岁/exp2，统计 2/100%/0/2）
+- 卡在哪：① Secrets 值漏双引号 → OpenAIError（api_key 空）；② 云端 sqlite unable to open database file → data/ 目录不进仓库（git 不追空目录）→ _connect() 补 mkdir
+- 下一步最小动作：项目归档（README 链接 + docs 截图 + tag v1.0），回到岗位识别/投递主线
+
 ## Day 2-6（2026-12-17）
 - 今天跑通了：queries.sql 8 条统计查询（口径写进注释：成功率 24/25=96% 分母含兜底；event_tag 分布 recall 10 / comfort 9 / play 5 / finale 1；按天心情趋势；日均=有互动的自然日；JOIN 最近互动+宠物状态；记忆按重要度排序）；run_queries.py 跑通；README.md 完整门面（定位/玩法/架构/快速开始/BadCase 摘录/限制）；requirements.txt 钉死三个版本（openai==3.70.0 / python-dotenv==1.2.4 / streamlit==1.68.0）
 - 卡在哪：requirements.txt 前两行漏了 `==`（写成 openai3.70.0 / python-dotenv1.2.4）→ pip 把整串当包名；改正后三条 already satisfied
