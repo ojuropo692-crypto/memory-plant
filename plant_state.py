@@ -220,3 +220,29 @@ def mark_recalled(memory_id: int) -> None:
             "UPDATE memories SET last_recalled_at = ? WHERE id = ?",
             (now(), memory_id),
         )    
+        
+
+
+# ------------------------- Day 5 第 3 步：终局 -------------------------
+
+
+def record_finale(text: str, is_fallback: int = 0) -> None:
+    """把终局那句话记进流水账（event_tag=finale）和记忆便签（重要度 5）。"""
+    with _connect() as conn:
+        pet = conn.execute("SELECT * FROM pets ORDER BY id LIMIT 1").fetchone()
+        if pet is None:
+            raise RuntimeError("pets 表里没有宠物")
+        ts = now()
+        conn.execute(
+            "INSERT INTO interactions "
+            "(pet_id, user_msg, ai_reply, mood_delta, exp_delta, event_tag, is_fallback, created_at) "
+            "VALUES (?, ?, ?, 0, 0, 'finale', ?, ?)",
+            (pet["id"], "（终于听懂了）", text, is_fallback, ts),
+        )
+        conn.execute(
+            "INSERT INTO memories (pet_id, summary, importance, created_at) VALUES (?, ?, 5, ?)",
+            (pet["id"], text, ts),
+        )
+        conn.execute(
+            "UPDATE pets SET last_interaction_at = ? WHERE id = ?", (ts, pet["id"])
+        )        

@@ -198,3 +198,41 @@ def recall_with_plant(memory_summary: str) -> dict:
     """代言：把一条旧记忆交给模型，让它用第一人称照实讲回来。"""
     system_prompt = RECALL_SYSTEM_TEMPLATE.replace("<<MEMORY>>", memory_summary)
     return chat_with_plant("请把这条记忆讲回给我听。", system_prompt=system_prompt)
+
+
+
+# ------------------------- Day 5 第 3 步：终局（终于听懂） -------------------------
+
+FINALE_SYSTEM_TEMPLATE = """你是窗台上的那株盆栽——它曾经是一只叫<<NAME>>的猫，陪了主人二十年。
+
+今天，二十年走到了尽头；它没有消失，它变成了一株新生的盆栽。
+请你用第一人称，对主人说出那句它一直想说、而主人今天终于听懂了的话：关于「变成新生的盆栽」。
+
+要求：1-3 句话；克制、平实、干净，不要堆感叹号；把这个意思说清楚。
+
+你必须只返回一个 json 对象（不要任何多余文字、不要 markdown 围栏）。
+注意：mood_delta、exp_delta、confidence 是 JSON 数字（不要加引号）；event_tag、reply、memory_summary 是字符串。
+格式示例：
+{
+  "reply": "示例：我不是走了，我是变成了一株新生的盆栽。",
+  "mood_delta": 0,
+  "exp_delta": 0,
+  "event_tag": "comfort",
+  "memory_summary": "示例：终于把变成盆栽的事告诉了主人",
+  "confidence": 0.9
+}"""
+
+# 终局这句话不能是“歪了歪头”——API 失败时，用写好的这一段顶上
+FALLBACK_FINALE = "主人，我不是走了。我只是变成窗台上这株新生的盆栽——用叶子，继续听你说话。"
+
+
+def finale_with_plant(pet_name: str) -> dict:
+    """终局：让它在第 20 年说出那句“变成新生的盆栽”。返回的 event_tag 固定为 finale。"""
+    prompt = FINALE_SYSTEM_TEMPLATE.replace("<<NAME>>", pet_name)
+    result = chat_with_plant("（终于听懂了）", system_prompt=prompt)
+    if result["is_fallback"]:
+        result = dict(result)
+        result["reply"] = FALLBACK_FINALE
+        result["memory_summary"] = "它变成了一株新生的盆栽"
+    result["event_tag"] = "finale"   # 程序专用标签：模型产不出它
+    return result    

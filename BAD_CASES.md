@@ -30,3 +30,11 @@
 - 修复：`_is_retryable()` 对 401 返回 False → 不重试；`max_retries=0` 关掉 SDK 自带重试，重试权收归自己，日志才数得清
 - 验证：只有 `attempt=1/3`、无 `retry in` 行、`retryable=False`、`total=0.39s`、`is_fallback=1`（对比 BC-03 的 8.82s，差约 22 倍）
 - 下一步：402 余额不足 / 404 模型名错同理：不重试，直接兜底
+
+
+## BC-05 终局 prompt 把数字写成了带引号的“固定写 0” → 模型照抄成字符串
+- 现象：第 20 年触发终局，API 一次成功（`prompt=239 completion=93 total=332`），但 validator 判不合格：`mood_delta 应为 int，实际 str（值 '0'）；exp_delta 应为 int，实际 str（值 '0'）` → 整条走兜底（`is_fallback=1`），屏幕上出现的是写死的 `FALLBACK_FINALE`
+- 发现方式：`logs\app.log` 的 `WARNING | contract invalid`；页面最近互动里 finale 卡片上的 `· 兜底` 标记
+- 修复：终局模板里 `"mood_delta": "固定写 0"` → 示例式写法 `"mood_delta": 0`（裸数字），并加一句“是 JSON 数字（不要加引号）”。教训：**示例即规范**——想要的类型要写进示例，别用带引号的散文描述
+- 验证：`finale_with_plant('团子')` → `is_fallback=0`；日志 `contract invalid` 消失
+- 下一步：所有 prompt 模板统一“示例即规范”；兜底台词保住高潮这一点已验证有效

@@ -1,5 +1,10 @@
 # 开发日志
 
+## Day 2-5（2026-12-17）
+- 今天跑通了：记忆碎片（心情 ≥90 或 ≤20 → 从 memories 随机飘一条，锚定数据库不靠模型现编）；代言 recall（“最久没被想起”排序挑记忆 → 注入 prompt → 第一人称照实讲 → mark_recalled 盖章，#1→#2→#3 顺序验证）；终局 finale（19→20 岁 became_tree → finale_with_plant → record_finale 记 event_tag=finale + importance=5）；实测终局因模板歧义（"固定写 0" 被照抄成字符串）被 validator 拦下、FALLBACK_FINALE 保住高潮 → BC-05
+- 卡在哪：终局 JSON 契约 mood_delta/exp_delta 成了 str '0' → 改模板示例为裸数字（示例即规范）
+- 下一步最小动作：Day 6 —— queries.sql（6-8 条统计查询）+ README（问题/架构/技术栈/踩坑/失败案例）
+
 ## Day 1-4（2026-12-16）
 - 今天跑通了：Streamlit 1.68.0（清华镜像解决 45kB/s 超时）；app.py 读 pets 投影状态卡；输入框→chat_with_plant→显示回复+变化卡；plant_state.py 写库（interactions 流水账恒记 / 兜底不动状态 / 成功则 clamp 心情 + exp + 年龄+1 + 阶段阈值）；最近 5 条互动、可编辑记忆、人工纠偏心情、统计、重置演示数据；验证"兜底进分母"（总 3 / 兜底 1 → 成功率 67%）
 - 卡在哪：pip 装 streamlit 在 files.pythonhosted.org 只有 45kB/s 读超时 → 换清华源；plant_state.py 忘保存 → ImportError: cannot import name 'apply_result'

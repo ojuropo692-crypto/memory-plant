@@ -1,9 +1,9 @@
-"""Day 4 第 5 步：完整一页——最近互动 + 可编辑记忆 + 人工纠偏 + 统计 + 重置。
+"""Day 5：记忆碎片 + 让它替我说（代言）+ 20 岁的“终于听懂”（终局）。
 运行：.venv\\Scripts\\python.exe -m streamlit run app.py
 """
 import streamlit as st
 
-from llm_client import chat_with_plant, recall_with_plant
+from llm_client import chat_with_plant, finale_with_plant, recall_with_plant
 from plant_state import (
     apply_result,
     draw_fragment,
@@ -13,6 +13,7 @@ from plant_state import (
     mark_recalled,
     pick_memory_for_recall,
     recent_interactions,
+    record_finale,
     reset_demo,
     set_mood,
     update_memory,
@@ -32,7 +33,6 @@ def stage_name(stage: str) -> str:
 
 st.set_page_config(page_title="记忆盆栽", page_icon="🪴")
 
-# 重置后，顺手清掉页面上残留的输入框内容（否则旧字会盖住重置后的新数据）
 if st.session_state.pop("_clear_after_reset", False):
     for k in list(st.session_state.keys()):
         if k.startswith("mem_") or k == "mood_slider":
@@ -73,12 +73,19 @@ if st.button("说给团子听", type="primary"):
         with st.spinner("团子在听……（最长可能等 8 秒）"):
             result = chat_with_plant(user_msg.strip())
         change = apply_result(user_msg.strip(), result)
-        # Day 5：状态极好（>=90）或极差（<=20）→ 记忆碎片飘出
         if change["advanced"] and (change["new_mood"] >= 90 or change["new_mood"] <= 20):
             change["fragment"] = draw_fragment()
         st.session_state["last_result"] = result
         st.session_state["last_user_msg"] = user_msg.strip()
         st.session_state["last_change"] = change
+
+        # 第 20 年：长成树 → 触发终局“终于听懂”
+        if change.get("became_tree"):
+            with st.spinner("……它好像有话要说。"):
+                fin = finale_with_plant(pet["name"])
+            record_finale(fin["reply"], fin["is_fallback"])
+            st.session_state["finale"] = fin
+            st.session_state["finale_fresh"] = True
         st.rerun()
 
 result = st.session_state.get("last_result")
@@ -109,10 +116,21 @@ if result:
 
     if result["memory_summary"] and result["event_tag"] != "recall":
         st.caption(f"它的记忆便签：{result['memory_summary']}")
+
     frag = change.get("fragment") if change else None
     if frag:
         mood_word = "极好" if change["new_mood"] >= 90 else "极差"
         st.info(f"🍂 状态{mood_word} —— 盆栽晃了晃，一片记忆碎片飘了出来：\n\n**{frag['summary']}**")
+
+# ---------- 第 20 年：终于听懂（终局） ----------
+fin = st.session_state.get("finale")
+if fin:
+    st.divider()
+    st.header("🌳 第 20 年 · 终于听懂")
+    st.markdown(f"**{fin['reply']}**")
+    st.caption("这句话已记进流水账（event_tag=finale）和记忆便签（重要度 5）。")
+    if st.session_state.pop("finale_fresh", False):
+        st.balloons()
 
 # ---------- 让它替我说（代言） ----------
 st.subheader("让它替我说（代言）")
@@ -135,7 +153,7 @@ if st.button("让它替我说"):
 
 st.divider()
 
-# ---------- 最近 5 条互动（读：SELECT） ----------
+# ---------- 最近 5 条互动 ----------
 st.subheader("最近的互动")
 rows = recent_interactions(5)
 if not rows:
@@ -153,7 +171,7 @@ for r in rows:
 
 st.divider()
 
-# ---------- 记忆便签：可修改（写：UPDATE） ----------
+# ---------- 记忆便签：可修改 ----------
 st.subheader("它的记忆便签（可修改）")
 st.caption("记忆是它对你的理解；记错了，你可以直接改——最终解释权在你手里。")
 
@@ -184,7 +202,7 @@ with st.expander("人工纠偏：修正团子的心情"):
 
 st.divider()
 
-# ---------- 统计（聚合：COUNT） ----------
+# ---------- 统计 ----------
 st.subheader("互动统计")
 s = get_stats()
 s1, s2, s3, s4 = st.columns(4)
@@ -194,13 +212,13 @@ s3.metric("兜底次数", s["fallback"])
 s4.metric("今日互动", s["today"])
 st.caption("成功率 = 非兜底次数 / 总互动次数（分母包含兜底，账才不撒谎）· 今日按 UTC 日期")
 
-# ---------- 重置演示数据（重建：DELETE + seed） ----------
+# ---------- 重置 ----------
 st.divider()
 with st.expander("危险区：重置演示数据"):
     st.caption("清空三张表并重建初始状态（团子 0 岁、心情 60、两条旧盆栽记忆）。不可恢复。")
     if st.button("重置演示数据"):
         reset_demo()
-        for k in ("last_result", "last_user_msg", "last_change"):
+        for k in ("last_result", "last_user_msg", "last_change", "finale", "finale_fresh"):
             st.session_state.pop(k, None)
         st.session_state["_clear_after_reset"] = True
         st.rerun()
