@@ -41,6 +41,7 @@ def stage_for_age(age: int) -> str:
 
 
 def _connect() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)  # 云端首次启动时 data/ 目录还不存在
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
