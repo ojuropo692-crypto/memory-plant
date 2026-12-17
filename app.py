@@ -40,7 +40,14 @@ if st.session_state.pop("_clear_after_reset", False):
 
 pet = load_pet()
 if pet is None:
-    st.error("数据库里没有宠物。请先在终端运行：.venv\\Scripts\\python.exe init_db.py")
+    # 新机器 / 云端首次启动：数据库还不存在 → 自动建库 + 塞初始数据（幂等）
+    from init_db import init_db, seed_demo
+
+    init_db()
+    seed_demo()
+    pet = load_pet()
+if pet is None:
+    st.error("数据库初始化失败：请检查 data 目录是否可写。")
     st.stop()
 
 emoji, sname = STAGE_INFO.get(pet["stage"], ("❓", pet["stage"]))

@@ -47,8 +47,13 @@ def _connect() -> sqlite3.Connection:
 
 
 def load_pet() -> dict | None:
-    """读唯一那只宠物；没有就返回 None（提示语由页面决定）。"""
+    """读唯一那只宠物；没有表或没有记录都返回 None（提示语/自举由页面决定）。"""
     with _connect() as conn:
+        has_table = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pets'"
+        ).fetchone()
+        if not has_table:
+            return None
         row = conn.execute("SELECT * FROM pets ORDER BY id LIMIT 1").fetchone()
     return dict(row) if row else None
 

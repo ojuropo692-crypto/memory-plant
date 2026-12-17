@@ -17,6 +17,14 @@ from validator import ALLOWED_TAGS, validate
 
 BASE_DIR = Path(__file__).parent
 load_dotenv(BASE_DIR / ".env")
+# 云端（Streamlit Community Cloud）的 Secrets 不会自动进环境变量 —— 本地没 .env 时读它
+try:
+    import streamlit as _st
+
+    if not os.getenv("DEEPSEEK_API_KEY"):
+        os.environ["DEEPSEEK_API_KEY"] = _st.secrets["DEEPSEEK_API_KEY"]
+except Exception:
+    pass
 
 # ---------- 日志：写给未来的自己 ----------
 LOG_DIR = BASE_DIR / "logs"
