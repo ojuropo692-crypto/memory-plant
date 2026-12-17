@@ -38,3 +38,12 @@
 - 修复：终局模板里 `"mood_delta": "固定写 0"` → 示例式写法 `"mood_delta": 0`（裸数字），并加一句“是 JSON 数字（不要加引号）”。教训：**示例即规范**——想要的类型要写进示例，别用带引号的散文描述
 - 验证：`finale_with_plant('团子')` → `is_fallback=0`；日志 `contract invalid` 消失
 - 下一步：所有 prompt 模板统一“示例即规范”；兜底台词保住高潮这一点已验证有效
+
+
+## BC-06 终局模型自造 event_tag='farewell' → 被白名单拦下 → 好回复被误杀
+- 现象：BC-05 修复后重跑 `finale_with_plant('团子')`，数字类型已正常，但日志 `WARNING | contract invalid | event_tag 不在白名单：'farewell'` → `is_fallback=1`，又落回 FALLBACK_FINALE
+- 发现方式：验证命令 + `logs\app.log`
+- 根因：告别的剧情语境诱导模型自造标签；而终局的 event_tag 本来就会被程序强制改写成 'finale' —— **一个不会被消费的字段，成了整条回复的否决票**
+- 修复：`validate(raw, allowed_tags=ALLOWED_TAGS)` 支持传 `None` 跳过 event_tag 白名单；`interpret` / `chat_with_plant` 透传 `allowed_tags`；`finale_with_plant` 传 `allowed_tags=None`，其余字段照旧严校
+- 验证：`finale_with_plant('团子')` → `is_fallback=0`、`event_tag='finale'`、reply 为模型真正写出的终局句；日志无 `contract invalid`
+- 下一步：原则沉淀——**只校验会被消费的字段；程序会覆盖的字段不当否决票**。prompt 白名单枚举只是降低概率，不是保证

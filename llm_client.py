@@ -13,7 +13,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import APIConnectionError, OpenAI
 
-from validator import validate
+from validator import ALLOWED_TAGS, validate
 
 BASE_DIR = Path(__file__).parent
 load_dotenv(BASE_DIR / ".env")
@@ -80,7 +80,7 @@ def _is_retryable(e: Exception) -> bool:
     return status in (429, 500, 502, 503, 504)  # 限流、服务器临时抽风 → 值得重试
 
 
-def interpret(raw_text: str | None) -> dict:
+def interpret(raw_text: str | None, allowed_tags: set[str] | None = ALLOWED_TAGS) -> dict: 
     """模型的原始返回文本 → 统一形状的 dict（纯本地、不联网）。"""
     try:
         raw = json.loads(raw_text)              # 语法关
@@ -88,7 +88,7 @@ def interpret(raw_text: str | None) -> dict:
         logger.warning("JSON parse failed | %s: %s", type(e).__name__, e)
         return dict(FALLBACK)
 
-    clean, errors = validate(raw)               # 契约关
+    clean, errors = validate(raw, allowed_tags)  # 契约关
     if clean is None:
         logger.warning("contract invalid | %s", "; ".join(errors))
         return dict(FALLBACK)
@@ -96,7 +96,7 @@ def interpret(raw_text: str | None) -> dict:
     return {**clean, "is_fallback": 0}
 
 
-def chat_with_plant(user_msg: str, system_prompt: str = SYSTEM_PROMPT) -> dict:
+def chat_with_plant(user_msg: str, system_prompt: str = SYSTEM_PROMPT, allowed_tags: set[str] | None = ALLOWED_TAGS) -> dict:
     """一次完整互动：失败自动重试 2 次，仍失败则兜底——永不抛异常。"""
     started = time.perf_counter()
 
@@ -119,7 +119,7 @@ def chat_with_plant(user_msg: str, system_prompt: str = SYSTEM_PROMPT) -> dict:
                 attempt, call_seconds, u.prompt_tokens, u.completion_tokens, u.total_tokens,
             )
 
-            result = interpret(resp.choices[0].message.content)
+            result = interpret(resp.choices[0].message.content, allowed_tags)
             logger.info(
                 "result | is_fallback=%d | event_tag=%s | mood_delta=%s | exp_delta=%s | total=%.2fs",
                 result["is_fallback"], result["event_tag"], result["mood_delta"],
@@ -229,7 +229,7 @@ FALLBACK_FINALE = "主人，我不是走了。我只是变成窗台上这株新�
 def finale_with_plant(pet_name: str) -> dict:
     """终局：让它在第 20 年说出那句“变成新生的盆栽”。返回的 event_tag 固定为 finale。"""
     prompt = FINALE_SYSTEM_TEMPLATE.replace("<<NAME>>", pet_name)
-    result = chat_with_plant("（终于听懂了）", system_prompt=prompt)
+    result = chat_with_plant("（终于听懂了）", system_prompt=prompt, allowed_tags=None)
     if result["is_fallback"]:
         result = dict(result)
         result["reply"] = FALLBACK_FINALE

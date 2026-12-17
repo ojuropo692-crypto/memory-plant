@@ -15,7 +15,7 @@
 ALLOWED_TAGS = {"comfort", "water", "play", "recall", "neglect"}
 
 
-def validate(raw) -> tuple[dict | None, list[str]]:
+def validate(raw, allowed_tags: set[str] | None = ALLOWED_TAGS) -> tuple[dict | None, list[str]]:
     """校验模型交出的 JSON 是否符合契约。
 
     返回 (clean, errors)：
@@ -46,10 +46,11 @@ def validate(raw) -> tuple[dict | None, list[str]]:
     elif not (0 <= exp_delta <= 10):
         errors.append(f"exp_delta 越界：{exp_delta}，应在 0..10")
 
-    # ④ event_tag：必须是白名单里的词
+    # ④ event_tag：白名单；allowed_tags=None 表示跳过这一项（终局的 event_tag 由程序强制写 finale）
     event_tag = raw.get("event_tag")
-    if not isinstance(event_tag, str) or event_tag not in ALLOWED_TAGS:
-        errors.append(f"event_tag 不在白名单：{event_tag!r}")
+    if allowed_tags is not None:
+        if not isinstance(event_tag, str) or event_tag not in allowed_tags:
+            errors.append(f"event_tag 不在白名单：{event_tag!r}")
 
     # ⑤ memory_summary：非空字符串，<= 60 字
     summary = raw.get("memory_summary")
